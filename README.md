@@ -12,9 +12,11 @@ There is no server, no build step for visitors, no tracking and no key of ours i
 | --- | --- |
 | The forecast, best hours, day and city comparisons | The same |
 | The plan checker and the notice | The same |
-| The three agents, their tools and the page actions, steered by fixed rules (`js/plain-rules.js`). The chat is labelled "Fixed rules, no AI" and understands only simple questions in English. | An AI model steers the same agents and tools, so people can ask in their own words. |
+| The three agents, their tools and the page actions, steered by fixed rules (`js/plain-rules.js`). The chat is labelled "Fixed rules, no AI". It understands simple questions in English, with some spelling mistakes and common Roman Urdu words, and says so when it cannot answer. | An AI model steers the same agents and tools, so people can ask in their own words. |
 
 A key stays in the visitor's browser and goes only to the provider they pick.
+
+The no-key reader is `js/question-reader.js`, with its words in `js/question-words.js`. A wrong answer is worse there than no answer. A question about another town, a past day, the weather, a closure, a mask or an illness is refused by name, and any word the reader does not know is reported back to the visitor.
 
 ## The network
 
@@ -58,8 +60,9 @@ node --test "tests/*.test.mjs"
 ## Limits
 
 - The numbers are a computer forecast on a grid about 45 km wide, not readings from a monitor. They can be far from what a street really has.
-- The US EPA made its category ranges for 24-hour averages. This site also uses them for single hours, to compare them, and says so. Ozone and other gases are not included.
+- The US EPA made its category ranges for 24-hour averages. This site also uses them for single hours, to compare them, and says so. PM10 decides the category when it is worse, as in a dust storm, and the page then says so. Ozone and other gases are not included.
 - Punjab's EPA uses its own index and averaging time, so its number will differ.
+- The forecast ends part-way through its last day, so between midnight and the next update the site offers four days, not five.
 - The guidance is general information, not medical advice, and closures are announced by the provincial government.
 - [Open-Meteo's free service](https://open-meteo.com/en/terms) is for non-commercial use and limits requests per address. Do not add ads or subscriptions to a copy of this site without their paid plan.
 

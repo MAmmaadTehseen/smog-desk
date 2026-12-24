@@ -237,6 +237,7 @@ export class App {
   }
 
   showFailure(error) {
+    document.querySelector(".page").classList.add("failed");
     $("now-title").textContent = "The forecast did not load";
     $("now-line").textContent = "There is no saved copy in this browser that covers this hour, so there are no numbers to show.";
     $("now-guidance").textContent = "";

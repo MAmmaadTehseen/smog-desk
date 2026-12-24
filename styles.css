@@ -79,6 +79,8 @@ select {
 .page { display: grid; gap: 48px; padding: 24px 16px 48px; }
 .page > * { min-width: 0; }
 .waiting > :is(.plan, .days, .cities) { display: none; }
+/* Room for the numbers while they load, so that the chat does not jump down when they come. */
+.waiting:not(.failed) > .air { min-height: 1040px; align-content: start; }
 h2 { font-size: 26px; line-height: 1.2; font-weight: 800; margin-bottom: 8px; text-wrap: balance; }
 h3 { font-size: 18px; font-weight: 800; margin: 20px 0 4px; }
 

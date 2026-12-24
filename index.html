@@ -13,6 +13,15 @@
     <link rel="agent-manifest" href="agent-manifest.json">
     <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
+    <!-- What the numbers need, asked for together and not one after another. -->
+    <link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin>
+    <link rel="modulepreload" href="js/air-data.js">
+    <link rel="modulepreload" href="js/aqi.js">
+    <link rel="modulepreload" href="js/cities.js">
+    <link rel="modulepreload" href="js/clock.js">
+    <link rel="modulepreload" href="js/desk.js">
+    <link rel="modulepreload" href="js/guidance.js">
+    <link rel="modulepreload" href="js/skyline.js">
     <script type="module" src="js/page.js"></script>
     <script type="module" src="site.js"></script>
   </head>
