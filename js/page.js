@@ -82,7 +82,11 @@ export class App {
       // Until there are numbers, the parts that only show numbers stay hidden.
       document.querySelector(".page").classList.remove("waiting");
     } catch (error) {
-      this.showFailure(error);
+      if (this.desk) {
+        // Nothing newer came and nothing could be saved, so keep these numbers and say so.
+        Object.assign(this.desk.data, { saved: true, problem: error.message });
+        this.render();
+      } else this.showFailure(error);
       throw error;
     }
   }
@@ -208,7 +212,7 @@ export class App {
     const { saved, fetchedAt, problem, runStartedAt } = this.desk.data;
     let text = "";
     if (saved) {
-      text = `The live forecast did not load: ${problem}. You are seeing the copy saved in this browser on ${Clock.stamp(fetchedAt)}.`;
+      text = `The live forecast did not load: ${problem}. You are seeing the copy fetched on ${Clock.stamp(fetchedAt)}.`;
     } else if (this.desk.runIsOld()) {
       text = `This forecast is older than usual. It was started on ${Clock.stamp(runStartedAt)}, and newer ones have not arrived.`;
     }
@@ -233,7 +237,6 @@ export class App {
   }
 
   showFailure(error) {
-    if (this.desk) return;
     $("now-title").textContent = "The forecast did not load";
     $("now-line").textContent = "There is no saved copy in this browser that covers this hour, so there are no numbers to show.";
     $("now-guidance").textContent = "";
@@ -252,11 +255,16 @@ export class App {
     const title = $("now-title");
     title.replaceChildren(make("span", "now-city", `${name}, ${Clock.hourLabel(now.hour)}`), make("span", "now-word", categoryById(now.category).name));
     const line = $("now-line");
-    line.replaceChildren(App.swatch(now.category), make("b", "", `PM2.5 ${now.pm25} µg/m³`), make("span", "", `US AQI ${now.aqi}`), make("span", "", "forecast, not a monitor"));
+    line.replaceChildren(App.swatch(now.category), make("b", "", `PM2.5 ${now.pm25} µg/m³`), ...App.reason(Desk.because(now)), make("span", "", `US AQI ${now.aqi}`), make("span", "", "forecast, not a monitor"));
     const guidance = Guidance.forCategory(now.category, "everyone");
     const source = make("a", "", "US EPA");
     source.href = guidance.source.url;
     $("now-guidance").replaceChildren(`“${guidance.lines[0]}” `, source);
+  }
+
+  /** The PM10 remark, for the few hours that need one. */
+  static reason(because) {
+    return because ? [make("span", "because", because)] : [];
   }
 
   static swatch(category) {
@@ -272,8 +280,9 @@ export class App {
     const day = Clock.dayName(this.date, this.desk.today());
     if (!best.ok) {
       $("sign-label").textContent = `Cleanest 2 hours ${day}`;
-      $("sign-hours").textContent = "None left";
-      $("sign-air").replaceChildren("Planning hours end at 10 pm. Pick another day.");
+      const today = this.date === this.desk.today();
+      $("sign-hours").textContent = today ? "None left" : "No forecast";
+      $("sign-air").replaceChildren(today ? "Planning hours end at 10 pm. Pick another day." : "Pick another day.");
       return;
     }
     const { cleanest } = best;
@@ -281,7 +290,7 @@ export class App {
     $("sign-hours").textContent = cleanest.label;
     $("sign-air").replaceChildren(
       App.swatch(cleanest.category),
-      `${best.cleanestIsStillUnhealthy ? "Still " : ""}${cleanest.categoryName}, PM2.5 near ${Math.round(cleanest.averagePm25)}`,
+      `${best.cleanestIsStillUnhealthy ? "Still " : ""}${cleanest.categoryName}, ${cleanest.because || `PM2.5 up to ${Math.round(cleanest.worstHourPm25)}`}`,
     );
   }
 
@@ -343,7 +352,7 @@ export class App {
       const hour = make("th", "", Clock.hourLabel(row.hour));
       hour.scope = "row";
       const air = make("td");
-      if (row.category) air.append(App.swatch(row.category), categoryById(row.category).name);
+      if (row.category) air.append(App.swatch(row.category), categoryById(row.category).name, ...App.reason(Desk.because(row)));
       else air.textContent = "No value";
       line.append(hour, make("td", "", row.pm25 === null ? "–" : String(row.pm25)), air);
       return line;
@@ -353,29 +362,31 @@ export class App {
     this.renderHour();
   }
 
-  /** The smog as one rolling shape. Each hour's value sits in the middle of its column. */
+  /**
+   * The smog as a rolling shape. Each hour's value sits in the middle of its column. Hours
+   * with no value stay empty, so the shape breaks there.
+   */
   renderSmog(rows) {
     $("smog").setAttribute("viewBox", "0 0 240 100");
-    const points = [];
+    const runs = [];
+    let run = null;
     for (const row of rows) {
-      if (row.pm25 !== null) points.push([row.hour * 10 + 5, 100 - (row.pm25 / this.scale) * 100]);
+      if (row.pm25 === null) { run = null; continue; }
+      if (!run) runs.push(run = []);
+      run.push([row.hour * 10 + 5, 100 - (row.pm25 / this.scale) * 100]);
     }
-    if (!points.length) {
-      $("smog-back").setAttribute("d", "");
-      $("smog-front").setAttribute("d", "");
-      return;
-    }
-    const all = [[0, points[0][1]], ...points, [240, points[points.length - 1][1]]];
-    const shape = (lift) => {
-      let d = `M0 100L0 ${all[0][1] - lift}`;
+    const shape = (lift) => runs.map((points) => {
+      const [first, last] = [points[0], points[points.length - 1]];
+      const all = [[first[0] - 5, first[1]], ...points, [last[0] + 5, last[1]]];
+      let d = `M${all[0][0]} 100L${all[0][0]} ${all[0][1] - lift}`;
       for (let at = 1; at < all.length; at += 1) {
         const [x0, y0] = all[at - 1];
         const [x1, y1] = all[at];
         const middle = (x0 + x1) / 2;
         d += `C${middle} ${y0 - lift} ${middle} ${y1 - lift} ${x1} ${y1 - lift}`;
       }
-      return `${d}L240 100Z`;
-    };
+      return `${d}L${last[0] + 5} 100Z`;
+    }).join("");
     $("smog-front").setAttribute("d", shape(0));
     // A paler edge above the value, for depth only.
     $("smog-back").setAttribute("d", shape(3.5));
@@ -407,12 +418,12 @@ export class App {
     $("cursor").style.left = `${((this.hour + 0.5) / 24) * 100}%`;
     const name = row.category ? categoryById(row.category).name : "no value";
     $("hour").setAttribute("aria-valuetext", row.category
-      ? `${Clock.hourLabel(this.hour)}, PM2.5 ${row.pm25}, ${name}` : `${Clock.hourLabel(this.hour)}, no value`);
+      ? `${Clock.hourLabel(this.hour)}, PM2.5 ${row.pm25}, ${name}${row.from === "PM10" ? `, ${Desk.because(row)}` : ""}` : `${Clock.hourLabel(this.hour)}, no value`);
     const reading = $("reading");
     reading.replaceChildren(make("b", "", Clock.hourLabel(this.hour)));
     if (row.category) {
       const air = make("span");
-      air.append(App.swatch(row.category), `${Math.round(row.pm25)}, ${name}`);
+      air.append(App.swatch(row.category), row.from === "PM10" ? `${name}, PM10 ${Math.round(row.pm10)}` : `${Math.round(row.pm25)}, ${name}`);
       reading.append(air);
     } else reading.append(make("span", "", "No value"));
   }
@@ -451,7 +462,7 @@ export class App {
       return;
     }
     const head = make("p", "plan-air");
-    head.append(App.swatch(result.plan.category), make("b", "", result.plan.categoryName), ` at its worst hour, PM2.5 ${result.plan.worstHourPm25} µg/m³ in ${result.cityName}`);
+    head.append(App.swatch(result.plan.category), make("b", "", result.plan.categoryName), ` at its worst hour in ${result.cityName}${result.plan.because ? `, ${result.plan.because}` : ""}. PM2.5 up to ${result.plan.worstHourPm25} µg/m³.`);
     const quotes = make("ul", "quotes");
     quotes.append(...result.publishedGuidance.map((line) => make("li", "", line)));
     const source = make("p", "quote-source", "Quoted from ");
@@ -459,6 +470,7 @@ export class App {
     link.href = result.sourceUrl;
     source.append(link);
     panel.replaceChildren(head, quotes, source);
+    if (result.passedNote) head.after(make("p", "plan-note", result.passedNote));
     if (result.note) panel.append(make("p", "plan-note", result.note));
     if (result.cleanerHoursSameDay) {
       const cleaner = result.cleanerHoursSameDay;
@@ -481,7 +493,7 @@ export class App {
 
   static notice(result) {
     return [
-      `Air forecast for ${result.cityName}, ${result.day}, ${result.plan.label}: ${result.plan.categoryName} (PM2.5 up to ${result.plan.worstHourPm25} µg/m³).`,
+      `Air forecast for ${result.cityName}, ${result.day}, ${result.plan.label}: ${result.plan.categoryName} (PM2.5 up to ${result.plan.worstHourPm25} µg/m³${result.plan.because ? `, ${result.plan.because}` : ""}).`,
       "",
       `Published guidance for ${result.groupName.toLowerCase()}:`,
       ...result.publishedGuidance.map((line) => `- ${line}`),
@@ -522,7 +534,7 @@ export class App {
       fill.style.width = `${(day.averagePm25 / most) * 100}%`;
       bar.append(fill);
       const air = make("span", "row-air");
-      air.append(App.swatch(day.category), make("b", "", String(Math.round(day.averagePm25))), ` ${day.categoryName}`);
+      air.append(App.swatch(day.category), make("b", "", String(Math.round(day.averagePm25))), ` ${day.categoryName}`, ...App.reason(day.because));
       button.append(name, bar, air);
       if (day.cleanest) button.append(make("span", "row-best", `Cleanest ${day.cleanest.label}`));
       button.addEventListener("click", () => this.show({ date: day.date }, false));
@@ -542,7 +554,7 @@ export class App {
       const category = CATEGORIES.find((entry) => entry.name === city.category);
       const air = make("span", "row-air");
       if (category) air.append(App.swatch(category.id));
-      air.append(make("b", "", city.pm25 === null ? "–" : String(Math.round(city.pm25))), ` ${city.category}`);
+      air.append(make("b", "", city.pm25 === null ? "–" : String(Math.round(city.pm25))), ` ${city.category}`, ...App.reason(city.because));
       button.append(make("span", "row-name", city.name), air);
       button.addEventListener("click", () => {
         this.show({ city: city.city }, false);

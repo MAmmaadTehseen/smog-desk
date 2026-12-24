@@ -142,3 +142,39 @@ test("the run's start is optional, and an old run is reported", async () => {
   assert.match(old.basis().warning, /30 hours/);
   assert.equal((await desk()).runIsOld(), false);
 });
+
+test("a last day that the run only begins to cover is left out, and today never is", async () => {
+  // What the service sends just after midnight: the last day stops at 5 am.
+  const body = serviceBody({ value: (hour, day) => (day === 4 && hour > 5 ? null : 50) });
+  const now = await desk(NOON, { body });
+  assert.equal(now.dates().length, 4);
+  assert.equal(now.compareDays("lahore").days.length, 4);
+  assert.match(now.checkPlan("lahore", "2026-12-29", 8, 10, "school").reason, /no forecast for Tuesday 29 Dec 2026/);
+  const short = await desk(NOON, { body: serviceBody({ value: (hour, day) => (day === 0 && hour > 15 ? null : 50) }) });
+  assert.equal(short.dates()[0], TODAY);
+});
+
+test("a gap in the hours refuses a plan across it and is never filled in", async () => {
+  const now = await desk(NOON, { body: serviceBody({ value: (hour, day) => (hour === 15 ? null : 50 + day) }) });
+  assert.match(now.checkPlan("lahore", "tomorrow", 14, 17, "everyone").reason, /no values for some/);
+  assert.equal(now.hour("lahore", TOMORROW, 15).category, null);
+  const { cleanest } = now.bestHours("lahore", "tomorrow", { from: 14, to: 18 });
+  assert.equal(cleanest.label, "4 pm to 6 pm");
+});
+
+test("when dust decides the category, every answer says so", async () => {
+  const body = serviceBody({ value: () => 20 });
+  for (const city of body) city.hourly.pm10 = city.hourly.pm10.map((_, at) => (at % 24 >= 8 ? 450 : 30));
+  const now = await desk(NOON, { body });
+  assert.equal(now.airNow(["quetta"]).worstFirst[0].category, "Hazardous");
+  assert.match(now.airNow(["quetta"]).worstFirst[0].because, /PM10 .* 450 µg/);
+  assert.match(now.checkPlan("quetta", "tomorrow", 9, 11, "everyone").plan.because, /PM10/);
+  // PM2.5 is the same all day, so only the dust makes 6 to 8 am the cleanest.
+  assert.equal(now.bestHours("quetta", "tomorrow").cleanest.label, "6 am to 8 am");
+});
+
+test("a plan that has already begun is checked from this hour on", async () => {
+  const result = (await desk()).checkPlan("lahore", "today", 9, 14, "everyone");
+  assert.equal(result.plan.label, "12 pm to 2 pm");
+  assert.match(result.passedNote, /before 12 pm have passed/);
+});

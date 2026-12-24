@@ -53,7 +53,7 @@ export class AirData {
         AirData.runStart(fetchImpl),
       ]);
       const fresh = { cities: AirData.parse(body), fetchedAt: now, runStartedAt };
-      if (!AirData.covers(fresh, now)) throw new Error("the forecast does not cover the current hour");
+      if (!AirData.covers(fresh, now)) throw new Error("the forecast does not cover the current hour. Check that this device’s date and time are right");
       try { storage?.setItem(STORE_KEY, JSON.stringify(fresh)); } catch { /* storage is full or off */ }
       return { ...fresh, saved: false, problem: "" };
     } catch (error) {

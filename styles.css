@@ -104,6 +104,7 @@ h3 { font-size: 18px; font-weight: 800; margin: 20px 0 4px; }
 [data-category="very_unhealthy"] { background: #8f3f97; }
 [data-category="hazardous"] { background: #7e0023; }
 
+.because { display: block; font-size: 14px; line-height: 1.35; color: var(--soft); }
 .sign {
   justify-self: start; min-width: min(100%, 330px); padding: 14px 20px 12px;
   background: var(--sign); color: #fff; border-radius: 12px;
