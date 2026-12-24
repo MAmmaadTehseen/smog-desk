@@ -1,0 +1,197 @@
+// Mounts the assistant in the page. The page works without it.
+import { App } from "./js/page.js";
+import { PlainRules } from "./js/plain-rules.js";
+
+/**
+ * Boots the agent runtime, and lets visitors with no AI key use the same agents through
+ * fixed rules (js/plain-rules.js).
+ */
+export class AssistantMount {
+  static GREETING = "Ask about the air in ten Pakistani cities. I can find the cleanest hours, compare days and cities, check a plan against published guidance, and move the page to show you.";
+  static SAMPLES = [
+    "When is the best time for a walk tomorrow?",
+    "Should our school keep outdoor sports tomorrow from 2 pm to 4 pm?",
+    "Which city has the cleanest air right now?",
+  ];
+
+  static async start() {
+    const status = document.querySelector("#assistant-status");
+    const base = new URL("./", import.meta.url).href;
+    try {
+      // Loaded here, so that a missing runtime is reported and the page goes on.
+      const { boot } = await import("./runtime/index.js");
+      const { engine, trace } = await boot("#agent-app", {
+        originUrl: base,
+        sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href,
+      });
+      const mount = new AssistantMount(engine, trace);
+      mount.dress(status);
+      return mount;
+    } catch (error) {
+      status.textContent = "The assistant could not load. Everything else on this page still works.";
+      console.error("Assistant startup failed", error);
+      return null;
+    }
+  }
+
+  constructor(engine, trace) {
+    this.engine = engine;
+    this.trace = trace;
+    this.root = document.querySelector("#agent-app");
+    this.input = this.root.querySelector("#ns-input");
+    this.messages = this.root.querySelector("#ns-msgs");
+    this.busy = false;
+  }
+
+  /** The runtime's own test for a missing key (runtime/ui.js, needsByok). */
+  needsKey() {
+    return !this.engine.mockLLM && !this.engine.publisherFundedLLM
+      && (!this.engine.byokKey || this.engine.byokKey === "demo");
+  }
+
+  dress(status) {
+    const first = this.messages.querySelector(".ns-msg.bot");
+    if (first) first.textContent = AssistantMount.GREETING;
+    this.input.placeholder = "Your question";
+    this.input.setAttribute("aria-label", "Your question");
+    this.messages.setAttribute("role", "log");
+    this.messages.setAttribute("aria-label", "Questions and answers");
+    this.messages.tabIndex = 0;
+    this.watchCrew();
+    this.showSamples();
+    if (!this.needsKey()) {
+      status.textContent = "Your AI key is in use. Questions, and the forecast the agents read, go to your provider.";
+      return;
+    }
+    status.textContent = "No key needed. Fixed rules, not an AI model, read your questions, so keep them simple. Nothing you type leaves this page.";
+    const badge = this.root.querySelector(".ns-llmbadge");
+    if (badge) {
+      badge.className = "ns-llmbadge plain";
+      badge.textContent = PlainRules.LABEL;
+      badge.title = "The same agents and tools run, but fixed rules choose the steps and the words.";
+    }
+    const settings = this.root.querySelector(".own-key");
+    if (settings) settings.open = false;
+    // With no key, the runtime would stop here and ask for one. Answer with the rules
+    // instead. These listeners sit above the runtime's own and stop only sending.
+    this.root.addEventListener("click", (event) => {
+      if (event.target.closest?.("#ns-send")) this.takeOver(event);
+    }, true);
+    this.root.addEventListener("keydown", (event) => {
+      if (event.target === this.input && event.key === "Enter" && !event.isComposing) this.takeOver(event);
+    }, true);
+  }
+
+  takeOver(event) {
+    if (!this.needsKey()) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    this.answerPlainly(this.input.value);
+  }
+
+  /** One turn of the real network, with the rules in the model's place. */
+  async answerPlainly(text) {
+    const question = text.trim();
+    if (!question || this.busy) return;
+    this.busy = true;
+    this.input.value = "";
+    this.bubble("user", question);
+    const model = this.engine.top.llm;
+    this.engine.top.llm = new PlainRules();
+    try {
+      const result = await this.engine.runTurn(question);
+      AssistantMount.write(this.bubble("bot", ""), result.text);
+    } catch (error) {
+      console.error("The no-key answer failed", error);
+      this.bubble("bot", "I could not finish that. The page above still has the forecast.");
+    } finally {
+      this.engine.top.llm = model;
+      this.busy = false;
+    }
+  }
+
+  bubble(kind, text) {
+    const element = document.createElement("div");
+    element.className = `ns-msg ${kind}`;
+    element.textContent = text;
+    this.messages.append(element);
+    this.messages.scrollTop = this.messages.scrollHeight;
+    return element;
+  }
+
+  /** The rules' answers hold only paragraphs, "- " lists and [text](https://…) links. */
+  static write(element, text) {
+    element.replaceChildren();
+    for (const part of text.split("\n\n")) {
+      const lines = part.split("\n");
+      const intro = lines.filter((line) => !line.startsWith("- "));
+      const items = lines.filter((line) => line.startsWith("- "));
+      if (intro.length) {
+        const paragraph = document.createElement("p");
+        AssistantMount.inline(paragraph, intro.join(" "));
+        element.append(paragraph);
+      }
+      if (items.length) {
+        const list = document.createElement("ul");
+        for (const item of items) {
+          const entry = document.createElement("li");
+          AssistantMount.inline(entry, item.slice(2));
+          list.append(entry);
+        }
+        element.append(list);
+      }
+    }
+    element.parentElement.scrollTop = element.offsetTop - element.parentElement.offsetTop - 12;
+  }
+
+  static inline(element, text) {
+    let from = 0;
+    for (const match of text.matchAll(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g)) {
+      element.append(text.slice(from, match.index));
+      const link = document.createElement("a");
+      link.href = match[2];
+      link.textContent = match[1];
+      element.append(link);
+      from = match.index + match[0].length;
+    }
+    element.append(text.slice(from));
+  }
+
+  showSamples() {
+    const samples = document.querySelector("#samples");
+    for (const question of AssistantMount.SAMPLES) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = question;
+      button.addEventListener("click", () => {
+        this.input.value = question;
+        this.root.querySelector("#ns-send").click();
+      });
+      samples.append(button);
+    }
+    // The examples make room for the answers once a question is asked.
+    new MutationObserver(() => {
+      samples.hidden = !!this.messages.querySelector(".ns-msg.user");
+    }).observe(this.messages, { childList: true });
+    samples.hidden = false;
+  }
+
+  /** Light up each agent as the runtime's trace says it starts and ends. */
+  watchCrew() {
+    const crew = new Map();
+    for (const item of document.querySelectorAll("#crew li")) crew.set(item.dataset.agent, item);
+    this.trace.addEventListener("event", ({ detail }) => {
+      if (detail.kind === "run" && detail.phase === "start") {
+        for (const item of crew.values()) item.className = "";
+      }
+      if (detail.kind !== "agent" || !crew.has(detail.agent)) return;
+      if (detail.phase === "start") crew.get(detail.agent).className = "busy";
+      if (detail.phase === "end") crew.get(detail.agent).className = "done";
+    });
+  }
+}
+
+// Node tests import this file without a page.
+if (typeof window !== "undefined" && App.page) {
+  AssistantMount.mounted = await AssistantMount.start();
+}
