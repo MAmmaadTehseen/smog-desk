@@ -53,7 +53,7 @@ export class AirData {
         AirData.runStart(fetchImpl),
       ]);
       const fresh = { cities: AirData.parse(body), fetchedAt: now, runStartedAt };
-      if (!AirData.covers(fresh, now)) throw new Error("the forecast does not cover the current hour. Check that this device’s date and time are right");
+      if (!AirData.covers(fresh, now)) throw new Error("the forecast has no numbers for this hour. If this device’s date or time is wrong, correct it first");
       try { storage?.setItem(STORE_KEY, JSON.stringify(fresh)); } catch { /* storage is full or off */ }
       return { ...fresh, saved: false, problem: "" };
     } catch (error) {
@@ -72,6 +72,8 @@ export class AirData {
       return await response.json();
     } catch (error) {
       if (error.name === "AbortError") throw new Error("the forecast service took too long to answer");
+      // A sign-in page of a cafe or office network answers with HTML, not with numbers.
+      if (error instanceof SyntaxError) throw new Error("something other than the forecast came back. If this network has a sign-in page, sign in first");
       if (error instanceof TypeError) throw new Error("the forecast service could not be reached");
       throw error;
     } finally {

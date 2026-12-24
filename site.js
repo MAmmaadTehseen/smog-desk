@@ -7,7 +7,7 @@ import { PlainRules } from "./js/plain-rules.js";
  * fixed rules (js/plain-rules.js).
  */
 export class AssistantMount {
-  static GREETING = "Ask about the air in ten Pakistani cities. I can find the cleanest hours, compare days and cities, check a plan against published guidance, and move the page to show you.";
+  static GREETING = "Ask about the air in ten Pakistani cities: the cleanest hours, the next days, or an outdoor plan. I can move the page to show you.";
   static SAMPLES = [
     "When is the best time for a walk tomorrow?",
     "Should our school keep outdoor sports tomorrow from 2 pm to 4 pm?",
@@ -63,7 +63,7 @@ export class AssistantMount {
       status.textContent = "Your AI key is in use. Questions, and the forecast the agents read, go to your provider.";
       return;
     }
-    status.textContent = "No key needed. Fixed rules, not an AI model, read your questions, so keep them simple. Nothing you type leaves this page.";
+    status.textContent = "No key needed. Fixed rules, not an AI model, read simple questions. Nothing you type leaves this page.";
     const badge = this.root.querySelector(".ns-llmbadge");
     if (badge) {
       badge.className = "ns-llmbadge plain";

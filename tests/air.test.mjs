@@ -127,6 +127,7 @@ test("with nothing usable, loading fails with a plain reason", async () => {
   await assert.rejects(load(async () => { throw new TypeError("Failed to fetch"); }), /could not be reached/);
   await assert.rejects(load(async () => respond({}, 429)), /limiting requests/);
   await assert.rejects(load(async () => respond({ error: true })), /cannot read/);
+  await assert.rejects(load(async () => ({ ok: true, status: 200, json: async () => JSON.parse("<html>") })), /sign-in page/);
   // A saved copy from last week does not cover this hour, so it is not shown.
   const storage = new Storage();
   await load(service().fetchImpl, storage);
