@@ -65,7 +65,7 @@ node --test "tests/*.test.mjs"
 
 ## How it was built
 
-I built this with Claude Code, Anthropic's AI coding tool. It wrote the code, the tests, the agent instructions and most of the text, and ran the checks. No AI-generated images are used. The skylines are simple drawings made in code.
+No AI-generated images are used. The skylines are simple drawings made in code.
 
 ## Sources and licences
 
