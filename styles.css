@@ -1,0 +1,303 @@
+/* Smog Desk. The type is Overpass, drawn from highway signs, and the answer sits on a
+   motorway-green sign. Smog is one khaki colour everywhere; the six official AQI colours
+   appear only as small marks beside their names. */
+@font-face {
+  font-family: "Overpass";
+  src: url("fonts/overpass.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #17241f;
+  --soft: #4c5b55;
+  --line: #c9d1cd;
+  --ground: #f1f4f3;
+  --panel: #ffffff;
+  --sign: #0b5c43;
+  --sign-dark: #08432f;
+  --sky: #cfdfe4;
+  --smog: #b99f6e;
+  --far: #6f8a8c;
+  --near: #2c4644;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 17px/1.5 "Overpass", "Segoe UI", system-ui, sans-serif;
+}
+h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--sign); text-underline-offset: 2px; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #1b6fd0; outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+
+.skip { position: absolute; left: -999px; top: 0; z-index: 10; padding: 12px 16px; background: var(--panel); }
+.skip:focus { left: 8px; top: 8px; }
+
+/* --- top bar --- */
+.top {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px max(16px, calc((100vw - 1240px) / 2));
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.wordmark { font-weight: 900; font-size: 20px; line-height: 1; white-space: nowrap; }
+.wordmark a { color: inherit; text-decoration: none; }
+.city-pick { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; }
+.city-pick span { color: var(--soft); font-size: 15px; }
+select {
+  max-width: 100%; min-height: 44px; padding: 8px 34px 8px 12px;
+  border: 1px solid #8b9993; border-radius: 6px; background-color: var(--panel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2317241f' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+  appearance: none; text-overflow: ellipsis;
+}
+.city-pick select { font-weight: 700; }
+.ask-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+  background: var(--sign); color: #fff; border-radius: 6px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+
+.data-alert {
+  max-width: 1208px; margin: 16px auto 0; width: calc(100% - 32px);
+  padding: 12px 16px; background: #fff3cd; border: 1px solid #c79a1b; border-radius: 6px;
+}
+.data-alert button, .page-note button, .plan-tip button {
+  min-height: 32px; padding: 2px 10px; background: transparent; border: 1px solid currentColor; border-radius: 6px; font-weight: 700;
+}
+
+/* --- layout: the assistant stays beside the page on wide screens --- */
+.page { display: grid; gap: 48px; padding: 24px 16px 48px; }
+.page > * { min-width: 0; }
+.waiting > :is(.plan, .days, .cities) { display: none; }
+h2 { font-size: 26px; line-height: 1.2; font-weight: 800; margin-bottom: 8px; text-wrap: balance; }
+h3 { font-size: 18px; font-weight: 800; margin: 20px 0 4px; }
+
+/* --- now, and the sign --- */
+.air { display: grid; gap: 20px; }
+.now h1 { font-size: 32px; font-weight: 800; line-height: 1.2; }
+.now-city { display: block; font-size: 18px; font-weight: 700; color: var(--soft); line-height: 1.4; }
+.now-word { display: block; font-size: clamp(38px, 11vw, 68px); font-weight: 900; line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.now-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; }
+.now-line span { color: var(--soft); }
+.now-guidance { margin-top: 8px; font-size: 19px; max-width: 34em; }
+.now-guidance a { font-size: 15px; white-space: nowrap; }
+
+.swatch {
+  display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -1px;
+  border-radius: 3px; border: 1px solid rgb(0 0 0 / 45%); background: #fff; flex: none;
+}
+.now-line .swatch { margin-right: -6px; }
+[data-category="good"] { background: #00e400; }
+[data-category="moderate"] { background: #ffff00; }
+[data-category="sensitive"] { background: #ff7e00; }
+[data-category="unhealthy"] { background: #ff0000; }
+[data-category="very_unhealthy"] { background: #8f3f97; }
+[data-category="hazardous"] { background: #7e0023; }
+
+.sign {
+  justify-self: start; min-width: min(100%, 330px); padding: 14px 20px 12px;
+  background: var(--sign); color: #fff; border-radius: 12px;
+  box-shadow: inset 0 0 0 4px var(--sign), inset 0 0 0 6px #fff;
+}
+.sign-label { font-weight: 600; font-size: 17px; }
+.sign-hours { font-size: clamp(30px, 8.6vw, 40px); font-weight: 800; line-height: 1.15; }
+.sign-air { font-size: 16px; }
+.sign .swatch { border-color: #fff; }
+
+/* --- day buttons --- */
+.day-pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(98px, 1fr); overflow-x: auto; gap: 6px; padding: 3px; margin: -3px; }
+.day-pick button {
+  display: grid; min-height: 52px; padding: 6px 10px; text-align: left; line-height: 1.25;
+  background: transparent; border: 1px solid var(--line); border-radius: 6px;
+}
+.day-pick span { font-size: 14px; color: var(--soft); }
+.day-pick [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.day-pick [aria-pressed="true"] span { color: #d9e2de; }
+.page-note:not(:empty) { padding: 8px 12px; background: #dcebe5; border-radius: 6px; font-size: 16px; }
+
+/* --- the scene: a day of smog in front of the city --- */
+.scene figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-bottom: 8px; }
+.scene-title { font-weight: 800; }
+.reading { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-variant-numeric: tabular-nums; }
+.chart { position: relative; height: clamp(250px, 44vw, 340px); background: var(--sky); border-radius: 8px 8px 0 0; overflow: hidden; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sky { top: 12%; height: 88%; }
+#sky-far { fill: var(--far); }
+#sky-near { fill: var(--near); }
+#smog-front { fill: var(--smog); fill-opacity: 0.86; }
+#smog-back { fill: var(--smog); fill-opacity: 0.35; }
+.level { position: absolute; left: 0; right: 0; border-top: 1px dashed rgb(23 36 31 / 45%); }
+.level em {
+  z-index: 2;
+  position: absolute; right: 0; bottom: 0; padding: 1px 6px 0; font-style: normal; font-size: 13px; line-height: 1.4;
+  background: rgb(255 255 255 / 80%); border-radius: 4px 0 0 0;
+}
+.passed { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(135deg, rgb(241 244 243 / 62%) 0 5px, rgb(241 244 243 / 40%) 5px 10px); }
+.mark { position: absolute; top: 0; bottom: 0; border: 3px solid var(--sign); border-top-width: 6px; background: rgb(255 255 255 / 22%); }
+.mark { z-index: 1; }
+.mark span {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 3px 9px 1px; white-space: nowrap;
+  background: var(--sign); color: #fff; font-size: 15px; font-weight: 700; border-radius: 4px;
+}
+.mark[data-side="start"] span { left: 0; transform: none; }
+.mark[data-side="end"] span { left: auto; right: 0; transform: none; }
+.cursor { z-index: 0; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+.cursor::after { content: ""; position: absolute; bottom: 8px; left: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); border: 3px solid #fff; }
+#hour { z-index: 3; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.chart:has(#hour:focus-visible) { outline: 3px solid #1b6fd0; outline-offset: 2px; }
+.bands { display: grid; grid-template-columns: repeat(24, 1fr); gap: 1px; height: 12px; background: var(--ink); border: 1px solid var(--ink); border-radius: 0 0 6px 6px; overflow: hidden; }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 14px; color: var(--soft); }
+.scene-key { margin-top: 4px; font-size: 15px; color: var(--soft); }
+
+details > summary { cursor: pointer; }
+.hour-table { margin-top: 4px; }
+.hour-table summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--sign); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.hour-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hour-table th, .hour-table td { padding: 6px 8px 6px 0; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; }
+.hour-table thead th { font-weight: 700; }
+
+/* --- the assistant --- */
+.assistant { align-self: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 16px 16px; }
+.crew { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
+.crew li { padding: 8px 8px 6px; border-top: 4px solid var(--line); font-size: 14px; line-height: 1.3; }
+.crew b, .crew span { display: block; }
+.crew span { color: var(--soft); }
+.crew li.done { border-color: var(--sign); }
+.crew li.busy { border-color: var(--sign); background: #dcebe5; }
+.assistant-status { font-size: 15px; color: var(--soft); margin-bottom: 12px; }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.samples button {
+  min-height: 44px; padding: 8px 12px; text-align: left; line-height: 1.3; font-size: 16px;
+  background: #eef3f1; border: 1px solid #a9b9b2; border-radius: 6px;
+}
+
+#agent-app {
+  --ns-font: "Overpass", "Segoe UI", system-ui, sans-serif;
+  --ns-bg: #ffffff;
+  --ns-fg: #17241f;
+  --ns-primary: #0b5c43;
+  --ns-accent: #08432f;
+  --ns-border: #c9d1cd;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #eef3f1;
+  --ns-muted: #4c5b55;
+  --ns-radius: 8px;
+}
+/* The runtime's list of "agents working for you" shows sites, and this network is one
+   site. The row above names the three agents instead. */
+#agent-app .ns-agents { display: none; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 460px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { height: 100%; min-height: 0; background: var(--ns-bg); border-radius: 8px; }
+#agent-app .ns-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; border: 0; padding: 0; }
+#agent-app .ns-title { display: none; }
+#agent-app .ns-llmbadge { margin: 0; border-radius: 4px; font-size: 14px; }
+#agent-app .ns-llmbadge.plain { background: #eef3f1; color: var(--ink); border: 1px solid #a9b9b2; }
+#agent-app .ns-devtoggle { margin-left: auto; min-height: 36px; font-size: 14px; }
+#agent-app .ns-msg { max-width: 94%; font-size: 16px; line-height: 1.45; overflow-wrap: break-word; }
+#agent-app .ns-msg p { margin: 0 0 8px; }
+#agent-app .ns-msg p:last-child { margin: 0; }
+#agent-app .ns-msg ul { list-style: disc; padding-left: 20px; }
+#agent-app .ns-inputbar input { flex: 1 1 100%; min-height: 44px; font-size: 16px; }
+#agent-app .ns-inputbar button { min-height: 44px; margin: 0; }
+#agent-app .ns-action-status { border-bottom: 1px solid var(--line); }
+#agent-app .ns-settings-body { font-size: 15px; padding: 6px 0; }
+#agent-app .ns-settings-body input, #agent-app .ns-settings-body select { min-height: 40px; font-size: 16px; }
+#agent-app .ns-settings-body button { min-height: 40px; }
+#agent-app .ns-settings-body :is(.ns-hint, .ns-in-use, small, summary) { font-size: 14px; }
+#agent-app .ns-dev { margin-top: 12px; max-height: 420px; }
+.own-key { margin-top: 12px; border-top: 1px solid var(--line); }
+.own-key > summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--sign); font-size: 16px; padding: 0; }
+.own-key > summary::before { content: "+"; width: 20px; font-size: 20px; }
+.own-key[open] > summary::before { content: "–"; }
+#agent-app .own-key.ns-settings { font-size: 15px; }
+.own-key-note { color: var(--soft); font-size: 15px; }
+body > dialog { max-width: 560px; border: 1px solid #888; border-radius: 12px; padding: 24px; }
+
+/* --- plan checker --- */
+.plan-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.plan-form label { display: grid; gap: 2px; font-weight: 700; font-size: 16px; }
+.plan-form select { width: 100%; font-weight: 400; }
+.plan-result { padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-height: 180px; }
+.plan-air { font-size: 18px; }
+.plan-air b { font-weight: 800; }
+.quotes { margin: 10px 0; display: grid; gap: 6px; }
+.quotes li { padding-left: 14px; border-left: 3px solid var(--sign); font-size: 18px; line-height: 1.4; }
+.quote-source, .plan-note { font-size: 15px; color: var(--soft); overflow-wrap: anywhere; }
+.plan-tip { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.notice textarea { width: 100%; padding: 12px; background: var(--panel); border: 1px solid #8b9993; border-radius: 6px; font-size: 16px; line-height: 1.4; resize: vertical; }
+.notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.notice-actions button { min-height: 44px; padding: 0 16px; background: var(--sign); color: #fff; border: 0; border-radius: 6px; font-weight: 700; }
+.notice-actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+
+/* --- lists of days and cities --- */
+.day-rows, .city-rows { margin-top: 12px; border-top: 1px solid var(--line); }
+.day-rows li, .city-rows li { border-bottom: 1px solid var(--line); }
+.day-rows button, .city-rows button {
+  display: grid; align-items: center; gap: 2px 14px; width: 100%; padding: 10px 8px; text-align: left; background: transparent; border: 0;
+}
+.day-rows button { grid-template-columns: 108px 1fr; }
+.city-rows button { grid-template-columns: 1fr auto; min-height: 48px; }
+.day-rows [aria-current], .city-rows [aria-current] { background: #dcebe5; }
+.row-name { font-weight: 700; }
+.row-name small { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
+.row-bar { height: 16px; background: var(--sky); border-radius: 3px; overflow: hidden; }
+.row-bar i { display: block; height: 100%; background: var(--smog); }
+.row-air { font-variant-numeric: tabular-nums; }
+.row-best { font-size: 15px; color: var(--soft); }
+.day-rows .row-air, .day-rows .row-best { grid-column: 2; }
+
+.about p { max-width: 40em; }
+.foot { padding: 24px max(16px, calc((100vw - 1192px) / 2)); border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
+
+@media (hover: hover) {
+  .day-pick button:hover:not([aria-pressed="true"]), .day-rows button:hover, .city-rows button:hover, .samples button:hover { background: #dcebe5; }
+  .ask-link:hover, .notice-actions button:hover { background: var(--sign-dark); }
+}
+
+@media (min-width: 640px) {
+  .page, .top { padding-inline: max(24px, calc((100vw - 1192px) / 2)); }
+  .plan-form { grid-template-columns: 1.4fr 1.3fr 1fr 1fr; }
+  .day-rows button { grid-template-columns: 110px minmax(80px, 1fr) minmax(150px, 1.1fr) 170px; }
+  .day-rows .row-air, .day-rows .row-best { grid-column: auto; }
+  .air { grid-template-columns: 1fr auto; }
+  .air > :not(.now, .sign) { grid-column: 1 / -1; }
+  .sign { align-self: end; }
+}
+@media (min-width: 1040px) {
+  .page { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 40px; }
+  .page > * { grid-column: 1; }
+  .page > .assistant { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; }
+  /* The chat takes the height that is left, so the question box stays in view. */
+  .page > .assistant { display: flex; flex-direction: column; max-height: min(860px, calc(100vh - 92px)); height: 860px; }
+  .assistant > * { flex: none; }
+  .assistant > #agent-app { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #agent-app > * { flex: none; }
+  #agent-app .ns-inputbar input { flex: 1 1 150px; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { flex: 1 0 280px; height: 0; min-height: 280px; }
+  .ask-link { display: none; }
+}
+@media (max-width: 480px) {
+  .city-pick span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .city-pick { flex: 1; }
+  .city-pick select { width: 100%; }
+  .wordmark { font-size: 17px; }
+  .wordmark span { display: block; }
+  .reading { min-height: 1.5em; font-size: 16px; }
+  .ask-link { padding: 0 10px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  #smog path { transition: d 320ms cubic-bezier(0.2, 0, 0, 1); }
+  .cursor { transition: left 80ms linear; }
+}
+@media print { .assistant, .top, .notice { display: none; } }

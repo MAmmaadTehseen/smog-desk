@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Smog Desk: the best hours to be outside in Pakistan’s smog season</title>
+    <meta name="description" content="Hourly air forecasts for ten Pakistani cities, the cleanest hours each day, and published guidance for outdoor plans and school sports.">
+    <!-- The visitor's key stays in this browser, so no outside script may run here. Model
+         providers and the forecast are reached over https; localhost is for local models. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types agentify-website">
+    <meta name="theme-color" content="#0b5c43">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="agent-manifest" href="agent-manifest.json">
+    <link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/page.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#air">Skip to the air forecast</a>
+    <header class="top">
+      <p class="wordmark"><a href="./">Smog <span>Desk</span></a></p>
+      <label class="city-pick" for="city"><span>City</span>
+        <select id="city"></select>
+      </label>
+      <a class="ask-link" href="#assistant">Ask the desk</a>
+    </header>
+
+    <p id="data-alert" class="data-alert" role="alert" hidden></p>
+
+    <main class="page waiting">
+      <section id="air" class="air" aria-labelledby="now-title">
+        <div class="now">
+          <h1 id="now-title">Reading the forecast…</h1>
+          <p id="now-line" class="now-line"></p>
+          <p id="now-guidance" class="now-guidance"></p>
+        </div>
+
+        <div id="sign" class="sign" hidden>
+          <p id="sign-label" class="sign-label"></p>
+          <p id="sign-hours" class="sign-hours"></p>
+          <p id="sign-air" class="sign-air"></p>
+        </div>
+
+        <div class="day-pick" role="group" aria-label="Day" id="day-pick"></div>
+
+        <p id="page-note" class="page-note" role="status"></p>
+
+        <figure class="scene" id="scene" hidden>
+          <figcaption>
+            <span id="scene-title" class="scene-title"></span>
+            <output id="reading" class="reading" for="hour"></output>
+          </figcaption>
+          <div class="chart" id="chart">
+            <svg id="sky" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path id="sky-far"></path><path id="sky-near"></path></svg>
+            <svg id="smog" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path id="smog-back"></path><path id="smog-front"></path></svg>
+            <div id="levels" aria-hidden="true"></div>
+            <div id="passed" class="passed" aria-hidden="true"></div>
+            <div id="mark" class="mark" aria-hidden="true" hidden><span id="mark-label"></span></div>
+            <div id="cursor" class="cursor" aria-hidden="true"></div>
+            <input id="hour" type="range" min="0" max="23" step="1" aria-label="Hour of the day">
+          </div>
+          <div id="bands" class="bands" aria-hidden="true"></div>
+          <div class="axis" aria-hidden="true"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>12 am</span></div>
+          <p class="scene-key">Taller smog means more PM2.5, in µg/m³. Drag across the day to read each hour.</p>
+          <details class="hour-table">
+            <summary>Read all 24 hours as a table</summary>
+            <table>
+              <thead><tr><th scope="col">Hour</th><th scope="col">PM2.5, µg/m³</th><th scope="col">Air</th></tr></thead>
+              <tbody id="hour-rows"></tbody>
+            </table>
+          </details>
+        </figure>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask the desk</h2>
+        <ol class="crew" id="crew" aria-label="Who works on your question">
+          <li data-agent="desk_editor"><b>Desk editor</b><span>answers you</span></li>
+          <li data-agent="air_analyst"><b>Air analyst</b><span>reads the forecast</span></li>
+          <li data-agent="guidance_officer"><b>Guidance officer</b><span>quotes advice</span></li>
+        </ol>
+        <p id="assistant-status" class="assistant-status" role="status">Connecting the assistant… If this message stays, it could not load. The rest of the page still works.</p>
+        <div id="samples" class="samples" role="group" aria-label="Example questions" hidden></div>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+          <details class="own-key">
+            <summary>Use your own AI key (optional)</summary>
+            <p class="own-key-note">With a key, an AI model reads your question, so you can ask in your own words. Your key is kept in this browser and goes only to the provider you pick, together with your questions and the forecast the agents read. The provider may charge you.</p>
+            <div data-ns-slot="settings"></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="plan" aria-labelledby="plan-title">
+        <h2 id="plan-title">Check an outdoor plan</h2>
+        <p>Sports practice, a school trip, a walk with your parents. Pick the hours and see what published guidance says about that air.</p>
+        <form id="plan-form" class="plan-form">
+          <label>Who is it for?<select id="plan-group"></select></label>
+          <label>Day<select id="plan-date"></select></label>
+          <label>From<select id="plan-start"></select></label>
+          <label>To<select id="plan-end"></select></label>
+        </form>
+        <div id="plan-result" class="plan-result" aria-live="polite"></div>
+        <div id="notice" class="notice" hidden>
+          <h3>Send it to parents or your team</h3>
+          <textarea id="notice-text" rows="7" readonly aria-label="Notice text"></textarea>
+          <div class="notice-actions">
+            <button type="button" id="notice-copy">Copy the notice</button>
+            <a id="notice-whatsapp" target="_blank" rel="noopener noreferrer">Open in WhatsApp</a>
+            <span id="notice-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="days" aria-labelledby="days-title">
+        <h2 id="days-title">Compare the next days</h2>
+        <p>The bar is each day’s 24-hour average, the figure the US categories are made for.</p>
+        <ul id="day-rows" class="day-rows"></ul>
+      </section>
+
+      <section class="cities" aria-labelledby="cities-title">
+        <h2 id="cities-title">Ten cities right now</h2>
+        <ul id="city-rows" class="city-rows"></ul>
+      </section>
+
+      <section class="about" aria-labelledby="about-title" id="about">
+        <h2 id="about-title">Where the numbers come from</h2>
+        <h3>The forecast</h3>
+        <p>PM2.5 and PM10 are from the Copernicus Atmosphere Monitoring Service (CAMS) global forecast, delivered by <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This site works out the categories, averages and best hours from them. <span id="data-age"></span></p>
+        <p><strong>It is a computer model, not a monitor.</strong> It sees the country in squares about 45 km wide, so it cannot know about your street, a brick kiln or a traffic jam. Real readings can be much higher or lower. For measured values in Punjab, see the provincial <a href="https://aqi.punjab.gov.pk/">EPA dashboard</a>. Its index uses its own scale and averaging time, so its number will not match this one.</p>
+        <h3>The categories</h3>
+        <p>Good to Hazardous are the US EPA’s <a href="https://www.airnow.gov/aqi/aqi-basics/">Air Quality Index</a> categories, worked out with the ranges in its <a href="https://document.airnow.gov/technical-assistance-document-for-the-reporting-of-daily-air-quailty.pdf">technical document</a>. EPA made those ranges for 24-hour averages. Here they are also used for single hours, so that hours can be compared. Ozone and other gases are not included.</p>
+        <h3>The guidance</h3>
+        <p>Advice is quoted from the US EPA’s <a href="https://www.airnow.gov/sites/default/files/2023-03/air-quality-guide-for-particle-pollution_0.pdf">Air Quality Guide for Particle Pollution</a> and the EPA and CDC’s <a href="https://document.airnow.gov/air-quality-and-outdoor-guidance-for-schools.pdf">guidance for schools</a>. Neither agency is connected with this site. It is general information, not medical advice. A school closure or traffic order comes from your provincial government, not from here.</p>
+        <h3>For other sites’ agents</h3>
+        <p>Any agent website can ask this desk. The network is described in <a href="agent-manifest.json">agent-manifest.json</a> and <a href="smog_desk.network.json">smog_desk.network.json</a>, and seven read-only actions are shared with every site. They cannot change anything here.</p>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>Smog Desk is free, has no ads and sets no tracking. The skyline is a drawing.</p>
+    </footer>
+    <noscript><p class="data-alert">Smog Desk needs JavaScript to read the live forecast.</p></noscript>
+  </body>
+</html>
