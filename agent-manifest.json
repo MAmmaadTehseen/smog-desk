@@ -1,0 +1,86 @@
+{
+  "brand": "Smog Desk",
+  "networks": [
+    {
+      "name": "smog_desk",
+      "front_man": "desk_editor",
+      "hocon": "./smog_desk.network.json",
+      "description": "Ask about the air in ten Pakistani cities: now, the best hours today, or whether a school should keep sports outdoors tomorrow.",
+      "tags": [
+        "agentified-website",
+        "air-quality",
+        "pakistan"
+      ],
+      "sample_queries": [
+        "When is the best time for a walk in Lahore tomorrow?",
+        "Should our school in Faisalabad keep outdoor sports tomorrow from 2 pm to 4 pm?",
+        "Which city has the cleanest air right now?",
+        "Compare the next few days in Multan and show me the cleanest one.",
+        "My chest hurts when I go outside. What medicine should I take?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This network calls no other site. Any site may call it, with the read-only actions its bridge shares."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "smog_desk",
+    "front_man": "desk_editor",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b5c43"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "smog_desk",
+        "front_man": "desk_editor",
+        "aliases": [
+          "smog_desk",
+          "desk_editor"
+        ],
+        "url": "smog_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_status",
+      "get_air_now",
+      "get_hourly_air",
+      "find_best_hours",
+      "compare_days",
+      "check_outdoor_plan",
+      "read_published_guidance",
+      "show_on_page",
+      "highlight_hours"
+    ]
+  }
+}
