@@ -151,7 +151,7 @@ export class App {
     Object.assign(this, this.before);
     this.before = null;
     this.render();
-    this.renderNote();
+    this.renderNote(true);
   }
 
   // --- drawing ---------------------------------------------------------------------------------
@@ -428,16 +428,39 @@ export class App {
     } else reading.append(make("span", "", "No value"));
   }
 
-  renderNote() {
-    const note = $("page-note");
-    note.replaceChildren();
-    if (!this.before) return;
+  /**
+   * Say that the assistant moved the page, above the chart. On a phone the chart is far
+   * from the chat, so the chat repeats it with a way to get there.
+   */
+  renderNote(undone = false) {
+    const notes = [$("page-note"), $("chat-note")];
+    const from = notes.find((note) => note.contains(document.activeElement));
     const view = this.view();
     const mark = this.marked ? `, ${Clock.rangeLabel(this.marked.startHour, this.marked.endHour)} marked` : "";
-    const undo = make("button", "", "Undo");
-    undo.type = "button";
-    undo.addEventListener("click", () => this.undo());
-    note.append(`The assistant moved this page to ${view.cityName}, ${view.day}${mark}. `, undo);
+    for (const note of notes) {
+      note.replaceChildren();
+      if (undone) note.append(`Undone. The page shows ${view.cityName}, ${view.day} again.`);
+      if (!this.before) continue;
+      const undo = make("button", "", "Undo");
+      undo.type = "button";
+      undo.addEventListener("click", () => this.undo());
+      note.append(`The assistant moved this page to ${view.cityName}, ${view.day}${mark}. `);
+      if (note.id === "chat-note") {
+        const see = make("button", "", "See the chart");
+        see.type = "button";
+        see.addEventListener("click", () => this.goTo("scene-title", "scene"));
+        note.append(see, " ");
+      }
+      note.append(undo);
+    }
+    // The Undo button is gone, so a keyboard user's place moves to the note itself.
+    if (undone && from) from.focus();
+  }
+
+  /** Move the view and the keyboard to a part of the page. */
+  goTo(focusId, showId = focusId) {
+    $(focusId).focus({ preventScroll: true });
+    $(showId).scrollIntoView({ block: "start" });
   }
 
   // --- the plan checker ------------------------------------------------------------------------
@@ -537,7 +560,11 @@ export class App {
       air.append(App.swatch(day.category), make("b", "", String(Math.round(day.averagePm25))), ` ${day.categoryName}`, ...App.reason(day.because));
       button.append(name, bar, air);
       if (day.cleanest) button.append(make("span", "row-best", `Cleanest ${day.cleanest.label}`));
-      button.addEventListener("click", () => this.show({ date: day.date }, false));
+      button.addEventListener("click", () => {
+        this.show({ date: day.date }, false);
+        // The chart that changed is above, so go there.
+        this.goTo("scene-title", "scene");
+      });
       row.append(button);
       return row;
     }));
@@ -558,7 +585,7 @@ export class App {
       button.append(make("span", "row-name", city.name), air);
       button.addEventListener("click", () => {
         this.show({ city: city.city }, false);
-        document.getElementById("air").scrollIntoView({ block: "start" });
+        this.goTo("now-title", "air");
       });
       row.append(button);
       return row;

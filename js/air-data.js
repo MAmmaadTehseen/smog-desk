@@ -105,6 +105,8 @@ export class AirData {
       }
       const days = {};
       times.forEach((time, at) => {
+        // Agents read these dates, so nothing but a date and hour may come through.
+        if (!/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):00$/.test(time)) throw new Error("the forecast service sent an answer this page cannot read");
         const date = time.slice(0, 10);
         const hour = Number(time.slice(11, 13));
         days[date] ||= Array.from({ length: 24 }, () => ({ pm25: null, pm10: null }));

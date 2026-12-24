@@ -31,7 +31,7 @@
     <main class="page waiting">
       <section id="air" class="air" aria-labelledby="now-title">
         <div class="now">
-          <h1 id="now-title">Reading the forecast…</h1>
+          <h1 id="now-title" tabindex="-1">Reading the forecast…</h1>
           <p id="now-line" class="now-line"></p>
           <p id="now-guidance" class="now-guidance"></p>
         </div>
@@ -44,11 +44,11 @@
 
         <div class="day-pick" role="group" aria-label="Day" id="day-pick"></div>
 
-        <p id="page-note" class="page-note" role="status"></p>
+        <p id="page-note" class="page-note" role="status" tabindex="-1"></p>
 
         <figure class="scene" id="scene" hidden>
           <figcaption>
-            <span id="scene-title" class="scene-title"></span>
+            <span id="scene-title" class="scene-title" tabindex="-1"></span>
             <output id="reading" class="reading" for="hour"></output>
           </figcaption>
           <div class="chart" id="chart">
@@ -85,10 +85,11 @@
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div data-ns-slot="chat"></div>
+          <p id="chat-note" class="page-note chat-note" tabindex="-1"></p>
           <div data-ns-slot="agents"></div>
           <details class="own-key">
             <summary>Use your own AI key (optional)</summary>
-            <p class="own-key-note">With a key, an AI model reads your question, so you can ask in your own words. Your key is kept in this browser and goes only to the provider you pick, together with your questions and the forecast the agents read. The provider may charge you.</p>
+            <p class="own-key-note">With a key, an AI model reads your question, so you can ask in your own words. Your key is kept in this browser and goes only to the provider you pick, together with your questions and the forecast the agents read. The provider may charge you. To remove a key, open the advanced settings, choose “Delete setup” and close this tab.</p>
             <div data-ns-slot="settings"></div>
           </details>
         </div>

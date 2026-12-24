@@ -8,6 +8,7 @@ import { PlainRules } from "./js/plain-rules.js";
  */
 export class AssistantMount {
   static GREETING = "Ask about the air in ten Pakistani cities: the cleanest hours, the next days, or an outdoor plan. I can move the page to show you.";
+  static NO_ANSWER = "The AI model sent back no answer. Please ask again, or choose another model under “Use your own AI key”. The forecast on this page still works.";
   static SAMPLES = [
     "When is the best time for a walk tomorrow?",
     "Should our school keep outdoor sports tomorrow from 2 pm to 4 pm?",
@@ -58,6 +59,7 @@ export class AssistantMount {
     this.messages.setAttribute("aria-label", "Questions and answers");
     this.messages.tabIndex = 0;
     this.watchCrew();
+    this.watchForNoAnswer();
     this.showSamples();
     if (!this.needsKey()) {
       status.textContent = "Your AI key is in use. Questions, and the forecast the agents read, go to your provider.";
@@ -166,6 +168,8 @@ export class AssistantMount {
       button.addEventListener("click", () => {
         this.input.value = question;
         this.root.querySelector("#ns-send").click();
+        // These buttons are about to go. The question box would open a phone's keyboard.
+        this.messages.focus({ preventScroll: true });
       });
       samples.append(button);
     }
@@ -174,6 +178,19 @@ export class AssistantMount {
       samples.hidden = !!this.messages.querySelector(".ns-msg.user");
     }).observe(this.messages, { childList: true });
     samples.hidden = false;
+  }
+
+  /**
+   * When a model's reply is empty or is not an answer, the runtime shows nothing, and the
+   * visitor would wait for ever. So say it once the turn is over.
+   */
+  watchForNoAnswer() {
+    const bar = this.root.querySelector(".ns-inputbar");
+    new MutationObserver(() => {
+      if (bar.dataset.turnActive === "false" && this.messages.lastElementChild?.matches(".ns-msg.user")) {
+        this.bubble("bot", AssistantMount.NO_ANSWER);
+      }
+    }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 
   /** Light up each agent as the runtime's trace says it starts and ends. */
