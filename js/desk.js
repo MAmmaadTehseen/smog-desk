@@ -131,7 +131,7 @@ export class Desk {
       category: row.category ? categoryById(row.category).name : "No value",
       ...(row.from === "PM10" ? { because: Desk.because(row) } : {}),
     }));
-    return { ok: true, city: cityId, date, day: Clock.longDate(date), unit: "PM2.5 in µg/m³", hours: rows, basis: this.basis() };
+    return { ok: true, city: cityId, date, day: Clock.longDate(date), unit: "PM2.5 in µg/m³", eachValueIs: "for the hour that starts then: 3 pm to 5 pm is the 3 pm and 4 pm values", hours: rows, basis: this.basis() };
   }
 
   /** One run of hours: its average and its worst hour. Null when a value is missing. */
