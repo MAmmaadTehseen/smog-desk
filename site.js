@@ -1,4 +1,5 @@
 // Mounts the assistant in the page. The page works without it.
+import { SOURCES } from "./js/guidance.js";
 import { App } from "./js/page.js";
 import { PlainRules } from "./js/plain-rules.js";
 
@@ -9,6 +10,7 @@ import { PlainRules } from "./js/plain-rules.js";
 export class AssistantMount {
   static GREETING = "Ask about the air in ten Pakistani cities: the cleanest hours, the next days, or an outdoor plan. I can move the page to show you.";
   static NO_ANSWER = "The AI model sent back no answer. Please ask again, or choose another model under “Use your own AI key”. The forecast on this page still works.";
+  static PLACEHOLDER = "Your question";
   static SAMPLES = [
     "When is the best time for a walk tomorrow?",
     "Should our school keep outdoor sports tomorrow from 2 pm to 4 pm?",
@@ -53,13 +55,13 @@ export class AssistantMount {
   dress(status) {
     const first = this.messages.querySelector(".ns-msg.bot");
     if (first) first.textContent = AssistantMount.GREETING;
-    this.input.placeholder = "Your question";
+    this.input.placeholder = AssistantMount.PLACEHOLDER;
     this.input.setAttribute("aria-label", "Your question");
     this.messages.setAttribute("role", "log");
     this.messages.setAttribute("aria-label", "Questions and answers");
     this.messages.tabIndex = 0;
     this.watchCrew();
-    this.watchForNoAnswer();
+    this.watchTurnEnd();
     this.rememberFailedTurns();
     this.showSamples();
     if (!this.needsKey()) {
@@ -144,7 +146,32 @@ export class AssistantMount {
         element.append(list);
       }
     }
+    AssistantMount.scrollTo(element);
+  }
+
+  static scrollTo(element) {
     element.parentElement.scrollTop = element.offsetTop - element.parentElement.offsetTop - 12;
+  }
+
+  /** Models often print a source's address as plain text. Make it a link. */
+  static linkSources(element) {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a")) texts.push(walker.currentNode);
+    for (const { url } of Object.values(SOURCES)) {
+      for (const text of texts) {
+        const at = text.data.indexOf(url);
+        if (at < 0) continue;
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `${new URL(url).hostname.split(".").slice(-2).join(".")} (PDF)`;
+        const rest = text.splitText(at);
+        rest.data = rest.data.slice(url.length);
+        rest.before(link);
+      }
+    }
   }
 
   static inline(element, text) {
@@ -181,16 +208,19 @@ export class AssistantMount {
     samples.hidden = false;
   }
 
-  /**
-   * When a model's reply is empty or is not an answer, the runtime shows nothing, and the
-   * visitor would wait for ever. So say it once the turn is over.
-   */
-  watchForNoAnswer() {
+  /** What the runtime leaves undone when a model has finished its turn. */
+  watchTurnEnd() {
     const bar = this.root.querySelector(".ns-inputbar");
     new MutationObserver(() => {
-      if (bar.dataset.turnActive === "false" && this.messages.lastElementChild?.matches(".ns-msg.user")) {
-        this.bubble("bot", AssistantMount.NO_ANSWER);
-      }
+      if (bar.dataset.turnActive !== "false") return;
+      this.input.placeholder = AssistantMount.PLACEHOLDER;
+      const last = this.messages.lastElementChild;
+      // An empty reply shows nothing, and the visitor would wait for ever. So say it.
+      if (last?.matches(".ns-msg.user")) this.bubble("bot", AssistantMount.NO_ANSWER);
+      if (!last?.matches(".ns-msg.bot")) return;
+      AssistantMount.linkSources(last);
+      // The runtime scrolls to the end in the next frame, but the answer comes first.
+      setTimeout(() => AssistantMount.scrollTo(last), 60);
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 

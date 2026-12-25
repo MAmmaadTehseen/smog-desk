@@ -26,7 +26,7 @@ The no-key reader is `js/question-reader.js`, with its words in `js/question-wor
 | `air_analyst` | Numbers only | `get_desk_status`, `get_air_now`, `get_hourly_air`, `find_best_hours`, `compare_days` |
 | `guidance_officer` | Published advice only, always with its source | `get_desk_status`, `check_outdoor_plan`, `read_published_guidance` |
 
-The split keeps the agent that quotes advice away from the raw numbers, and the agent that reads numbers away from advice. All numbers, categories and quotes come from code (`js/desk.js`, `js/aqi.js`, `js/guidance.js`), never from a model.
+The split keeps the agent that quotes advice away from the raw numbers, and the agent that reads numbers away from advice. All numbers, categories and quotes come from code (`js/desk.js`, `js/aqi.js`, `js/guidance.js`), never from a model. For questions in Urdu or Roman Urdu, `js/guidance-urdu.js` holds this site's own translation of every published line, because a model garbled the advice when it translated by itself.
 
 The two page actions change only what the visitor sees, and each leaves a note with an Undo button. Nothing is irreversible, so nothing opens a dialog.
 
