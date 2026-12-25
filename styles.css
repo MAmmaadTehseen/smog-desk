@@ -228,6 +228,7 @@ details > summary { cursor: pointer; }
 .own-key[open] > summary::before { content: "–" / ""; }
 #agent-app .own-key.ns-settings { font-size: 15px; }
 .own-key-note { color: var(--soft); font-size: 15px; }
+#agent-app .own-key a { display: inline-block; min-height: 24px; }
 body > dialog { max-width: 560px; border: 1px solid #888; border-radius: 12px; padding: 24px; }
 
 /* --- plan checker --- */
