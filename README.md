@@ -1,5 +1,7 @@
 # Smog Desk
 
+**Open it:** https://mammaadtehseen.github.io/smog-desk/
+
 Smog Desk tells people in ten Pakistani cities when the air is least bad, and what published guidance says about an outdoor plan. It starts with Lahore, where winter is smog season.
 
 The page shows an hourly PM2.5 forecast for five days, marks the cleanest two hours, checks a plan such as school sports from 2 pm to 4 pm, and writes a notice to send to parents. A small network of agents answers questions and moves the page itself: it switches city, marks hours and compares days. The network follows the [agentic web spec](https://github.com/cognizant-ai-labs/agentic-web), so agents on other sites can ask it too.
@@ -72,6 +74,7 @@ No AI-generated images are used. The skylines are simple drawings made in code.
 
 ## Sources and licences
 
+- This project's own code is under the [MIT licence](LICENSE).
 - `runtime/` is the reference runtime from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web), copied unchanged, under Apache-2.0. See `runtime/LICENSE.txt` and `runtime/README.md`. `tests/scripted_model.mjs` is from the same repository and licence.
 - Forecast: Copernicus Atmosphere Monitoring Service (CAMS) global forecast through [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api), CC BY 4.0. Categories, averages and best hours are worked out here.
 - Guidance: US EPA, [Air Quality Guide for Particle Pollution](https://www.airnow.gov/sites/default/files/2023-03/air-quality-guide-for-particle-pollution_0.pdf); US EPA and CDC, [Air Quality and Outdoor Activity Guidance for Schools](https://document.airnow.gov/air-quality-and-outdoor-guidance-for-schools.pdf). Neither agency is connected with this site.
