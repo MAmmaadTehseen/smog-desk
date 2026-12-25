@@ -16,7 +16,7 @@ class SiteActions {
       description: "Switch the visitor's page to a city and day. Call it only when the visitor asks to see, open or switch to one, or when your answer is about a city or day the page does not show. The visitor can undo it. Returns what the page shows.",
       effect: "write",
       inputSchema: { type: "object", additionalProperties: false, properties: { city: CITY, date: DATE }, required: ["city"] },
-      execute: async (args) => { await App.page.ready(); return App.page.show(args); },
+      execute: async (args) => { await App.page.ready(); return App.page.show(DeskTools.withCity(args, App.page.view())); },
     });
     actions.register({
       name: "highlight_hours",
@@ -28,7 +28,7 @@ class SiteActions {
         properties: { city: CITY, date: DATE, startHour: START, endHour: END },
         required: ["city", "date", "startHour", "endHour"],
       },
-      execute: async (args) => { await App.page.ready(); return App.page.highlight(args); },
+      execute: async (args) => { await App.page.ready(); return App.page.highlight(DeskTools.withCity(args, App.page.view())); },
     });
   }
 }

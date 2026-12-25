@@ -60,6 +60,7 @@ export class AssistantMount {
     this.messages.tabIndex = 0;
     this.watchCrew();
     this.watchForNoAnswer();
+    this.rememberFailedTurns();
     this.showSamples();
     if (!this.needsKey()) {
       status.textContent = "Your AI key is in use. Questions, and the forecast the agents read, go to your provider.";
@@ -191,6 +192,20 @@ export class AssistantMount {
         this.bubble("bot", AssistantMount.NO_ANSWER);
       }
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  }
+
+  /**
+   * The runtime forgets a turn that failed. A follow-up such as "and tomorrow?" would then
+   * be answered for the page's city, so keep the question for the next turn.
+   */
+  rememberFailedTurns() {
+    this.trace.addEventListener("event", ({ detail }) => {
+      if (detail.kind !== "run" || detail.phase !== "end" || detail.status !== "error") return;
+      this.engine.history.push(
+        { role: "user", content: detail.input },
+        { role: "assistant", content: "(No answer was given: the model failed or ran out of time.)" },
+      );
+    });
   }
 
   /** Light up each agent as the runtime's trace says it starts and ends. */

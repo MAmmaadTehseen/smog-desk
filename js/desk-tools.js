@@ -4,17 +4,35 @@
 import { CATEGORY_IDS } from "./aqi.js";
 import { CITIES, CITY_IDS } from "./cities.js";
 import { Clock } from "./clock.js";
+import { GuidanceMeaning, LANGUAGE_IDS } from "./guidance-urdu.js";
 import { Guidance, GROUP_IDS, GROUPS, SENSITIVE_GROUPS } from "./guidance.js";
 
-const CITY = { type: "string", enum: CITY_IDS, description: "City id." };
-const DATE = { type: "string", default: "today", maxLength: 40, description: "\"today\", \"tomorrow\" or YYYY-MM-DD within the next 5 days." };
+// Saves a call to the status tool when the visitor names no city.
+const PAGE_CITY = "page";
+const CITY = { type: "string", enum: [...CITY_IDS, PAGE_CITY], description: "City id. \"page\" is the city the visitor's page shows, for when they name none." };
+const DATE = { type: "string", default: "today", maxLength: 40, description: "\"today\", \"tomorrow\", \"day after tomorrow\", a day name such as \"Sunday\", or YYYY-MM-DD. Within the next 5 days." };
 const START = { type: "integer", minimum: 0, maximum: 23, description: "First hour, 24-hour clock: 16 is 4 pm." };
 const END = { type: "integer", minimum: 1, maximum: 24, description: "Hour it ends, not included: 18 means up to 6 pm." };
 const GROUP = { type: "string", enum: GROUP_IDS, description: "school = pupils, sports, PE, recess. sensitive = heart or lung disease, asthma, older adults, children, pregnancy, outdoor workers. Otherwise everyone." };
 
+const REPLY_IN = { type: "string", enum: LANGUAGE_IDS, default: "english", description: "The visitor's language. roman_urdu is Urdu in English letters. For it and for urdu, the result adds meaning: this site's translation of the published lines." };
+
 const object = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
 
 export class DeskTools {
+  /**
+   * Put the page's city in the place of "page".
+   *
+   * :return: The arguments, or a refusal with ok false where there is no page.
+   */
+  static withCity(args, view) {
+    const names = [args.city, ...(args.cities || [])];
+    if (!names.includes(PAGE_CITY)) return args;
+    if (!view) return { ok: false, field: "city", reason: "There is no page here to take the city from. Name the city." };
+    const real = (city) => (city === PAGE_CITY ? view.city : city);
+    return { ...args, ...(args.city ? { city: real(args.city) } : {}), ...(args.cities ? { cities: args.cities.map(real) } : {}) };
+  }
+
   /**
    * The read tools, ready to register.
    *
@@ -24,12 +42,16 @@ export class DeskTools {
   static reads(getDesk, getView = () => null) {
     const read = (name, description, inputSchema, run) => ({
       name, description, inputSchema, effect: "read", timeoutMs: 40000,
-      execute: async (args) => run(await getDesk(), args),
+      execute: async (args) => {
+        const desk = await getDesk();
+        const asked = DeskTools.withCity(args, getView());
+        return asked.ok === false ? asked : run(desk, asked);
+      },
     });
     return [
       read(
         "get_desk_status",
-        "Read today's date and hour in Pakistan, the dates and cities the forecast covers, how old it is, and what the page shows now. Call it first when the request does not name a city or uses a day name such as Saturday.",
+        "Read today's date and hour in Pakistan, the dates and cities the forecast covers, how old it is, and what the page shows now. Call it only for a question about the page, the dates or the source: the other tools know the page's city and day names themselves.",
         object({}),
         (desk) => {
           const view = getView();
@@ -77,14 +99,19 @@ export class DeskTools {
       ),
       read(
         "check_outdoor_plan",
-        "Check an outdoor plan (city, day, hours, who) against published guidance. Returns the category of the worst hour in the plan, the published lines word for word, their source, and cleaner hours that day if there are any.",
-        object({ city: CITY, date: DATE, startHour: START, endHour: END, group: GROUP }, ["city", "date", "startHour", "endHour", "group"]),
-        (desk, args) => desk.checkPlan(args.city, args.date, args.startHour, args.endHour, args.group),
+        "Check an outdoor plan (city, day, hours, who) against published guidance. Leave out the date and both hours for the current hour. Returns the category of the worst hour in the plan, the published lines word for word, their source, and cleaner hours that day if there are any.",
+        object({ city: CITY, date: DATE, startHour: START, endHour: END, group: GROUP, replyIn: REPLY_IN }, ["city", "group"]),
+        (desk, args) => {
+          // No hours means "now": the current hour.
+          const start = args.startHour ?? desk.hourNow();
+          const result = desk.checkPlan(args.city, args.date, start, args.endHour ?? start + 1, args.group);
+          return result.ok ? { ...result, ...GuidanceMeaning.of(result.publishedGuidance, args.replyIn) } : result;
+        },
       ),
       read(
         "read_published_guidance",
         "Read what the US EPA and CDC publish for one air category and one group, word for word, with the source link. Use it for questions about what a category means, not about a certain time.",
-        object({ category: { type: "string", enum: CATEGORY_IDS, description: "Air category id." }, group: GROUP }, ["category", "group"]),
+        object({ category: { type: "string", enum: CATEGORY_IDS, description: "Air category id." }, group: GROUP, replyIn: REPLY_IN }, ["category", "group"]),
         (desk, args) => {
           const guidance = Guidance.forCategory(args.category, args.group);
           return {
@@ -93,6 +120,7 @@ export class DeskTools {
             groupName: GROUPS[args.group],
             ...(args.group === "sensitive" ? { sensitiveGroups: SENSITIVE_GROUPS } : {}),
             publishedGuidance: guidance.lines,
+            ...GuidanceMeaning.of(guidance.lines, args.replyIn),
             ...(guidance.note ? { note: guidance.note } : {}),
             source: `${guidance.source.publisher}: ${guidance.source.title}`,
             sourceUrl: guidance.source.url,

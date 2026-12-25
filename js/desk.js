@@ -45,11 +45,13 @@ export class Desk {
       || (date > today && days[date].filter((hour) => hour.pm25 !== null).length >= Desk.FULL_DAY));
   }
 
-  /** Accepts "today", "tomorrow" or a date. Returns a covered date, or null. */
+  /** Accepts "today", "tomorrow", "day after tomorrow", a day name or a date. Returns a covered date, or null. */
   resolveDate(value) {
     const today = this.today();
-    const date = !value || value === "today" ? today : value === "tomorrow" ? Clock.addDays(today, 1) : value;
-    return this.dates().includes(date) ? date : null;
+    const asked = String(value || "today").trim().toLowerCase();
+    const ahead = ["today", "tomorrow", "day after tomorrow"].indexOf(asked);
+    const date = ahead >= 0 ? Clock.addDays(today, ahead) : asked;
+    return this.dates().find((day) => day === date || Clock.weekday(day).toLowerCase() === asked) || null;
   }
 
   noDate(value) {
