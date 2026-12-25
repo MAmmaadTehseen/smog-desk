@@ -119,7 +119,7 @@ export class Desk {
       });
     }
     rows.sort((a, b) => (b.aqi ?? -1) - (a.aqi ?? -1) || (b.pm25 ?? -1) - (a.pm25 ?? -1));
-    return { ok: true, hour: Clock.hourLabel(hour), date, unit: "PM2.5 in µg/m³", worstFirst: rows, basis: this.basis() };
+    return { ok: true, hour: Clock.hourLabel(hour), date, day: Clock.longDate(date), unit: "PM2.5 in µg/m³", worstFirst: rows, basis: this.basis() };
   }
 
   /**

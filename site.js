@@ -158,17 +158,20 @@ export class AssistantMount {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const texts = [];
     while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a")) texts.push(walker.currentNode);
+    // A model sometimes repeats a word of the address, so compare the words it is made of.
+    const words = (url) => [...new Set(url.toLowerCase().match(/[a-z0-9]+/g))].sort().join(" ");
     for (const { url } of Object.values(SOURCES)) {
       for (const text of texts) {
-        const at = text.data.indexOf(url);
-        if (at < 0) continue;
+        const printed = (text.data.match(/https:\/\/[^\s"”<>()\[\]]+/g) || []).map((one) => one.replace(/[.,;:]+$/, "")).find((one) => words(one) === words(url));
+        if (!printed) continue;
+        const at = text.data.indexOf(printed);
         const link = document.createElement("a");
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = `${new URL(url).hostname.split(".").slice(-2).join(".")} (PDF)`;
         const rest = text.splitText(at);
-        rest.data = rest.data.slice(url.length);
+        rest.data = rest.data.slice(printed.length);
         rest.before(link);
       }
     }

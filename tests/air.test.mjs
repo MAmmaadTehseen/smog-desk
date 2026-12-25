@@ -88,7 +88,8 @@ test("plans that cannot be checked are refused with a reason", async () => {
 });
 
 test("cities now are ranked worst first", async () => {
-  const { worstFirst } = (await desk()).airNow();
+  const { worstFirst, date, day } = (await desk()).airNow();
+  assert.equal(day, Clock.longDate(date));
   assert.equal(worstFirst.length, 10);
   assert.equal(worstFirst[0].city, "lahore");
   assert.equal(worstFirst[9].city, "quetta");
