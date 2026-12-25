@@ -72,6 +72,8 @@ const MEANINGS = [
 ];
 
 const COLUMN = { roman_urdu: 1, urdu: 2 };
+// In front of every meaning, so that it is not taken for the published words.
+const LABELS = { roman_urdu: "Matlab:", urdu: "مطلب:" };
 
 /** The languages a guidance answer can add a meaning in. English needs none. */
 export const LANGUAGE_IDS = ["english", ...Object.keys(COLUMN)];
@@ -81,6 +83,6 @@ export class GuidanceMeaning {
   static of(lines, language) {
     const column = COLUMN[language];
     if (!column) return {};
-    return { meaning: lines.map((line) => MEANINGS.find((entry) => entry[0] === line)[column]).join(" ") };
+    return { meaning: `${LABELS[language]} ` + lines.map((line) => MEANINGS.find((entry) => entry[0] === line)[column]).join(" ") };
   }
 }

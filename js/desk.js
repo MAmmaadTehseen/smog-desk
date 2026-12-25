@@ -122,18 +122,27 @@ export class Desk {
     return { ok: true, hour: Clock.hourLabel(hour), date, unit: "PM2.5 in µg/m³", worstFirst: rows, basis: this.basis() };
   }
 
-  /** All 24 hours of one day, for the model and for the page's table. */
-  hourly(cityId, dateValue) {
+  /**
+   * The hours of one day, for the model and for the page's table: all 24, or from startHour
+   * to endHour (one hour if there is no end). Then it adds their average, so that an agent
+   * never has to work one out.
+   */
+  hourly(cityId, dateValue, startHour = null, endHour = null) {
     const date = this.resolveDate(dateValue);
     if (!date) return this.noDate(dateValue);
-    const rows = this.hours(cityId, date).map((row) => ({
+    if (startHour === null && endHour !== null) return { ok: false, field: "startHour", reason: "Give the first hour too." };
+    const end = endHour ?? startHour + 1;
+    if (startHour !== null && end <= startHour) return { ok: false, field: "endHour", reason: "The end hour must be after the start hour." };
+    const span = startHour === null ? null : this.window(cityId, date, startHour, end);
+    const asked = (row) => startHour === null || (row.hour >= startHour && row.hour < end);
+    const rows = this.hours(cityId, date).filter(asked).map((row) => ({
       hour: Clock.hourLabel(row.hour),
       pm25: row.pm25,
       aqi: row.aqi,
       category: row.category ? categoryById(row.category).name : "No value",
       ...(row.from === "PM10" ? { because: Desk.because(row) } : {}),
     }));
-    return { ok: true, city: cityId, date, day: Clock.longDate(date), unit: "PM2.5 in µg/m³", eachValueIs: "for the hour that starts then: 3 pm to 5 pm is the 3 pm and 4 pm values", hours: rows, basis: this.basis() };
+    return { ok: true, city: cityId, date, day: Clock.longDate(date), unit: "PM2.5 in µg/m³", eachValueIs: "for the hour that starts then: 3 pm to 5 pm is the 3 pm and 4 pm values", ...(span ? { theseHours: { ...span, category: categoryById(span.category).name } } : {}), hours: rows, basis: this.basis() };
   }
 
   /** One run of hours: its average and its worst hour. Null when a value is missing. */

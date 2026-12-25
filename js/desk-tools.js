@@ -75,9 +75,9 @@ export class DeskTools {
       ),
       read(
         "get_hourly_air",
-        "Read all 24 hours of one day in one city. Use it only when single hours matter; for the best time call the best-hours tool instead.",
-        object({ city: CITY, date: DATE }, ["city"]),
-        (desk, args) => desk.hourly(args.city, args.date),
+        "Read the air at some hours of one day in one city, with their average and category in theseHours. Give the hours if the visitor named any; without them you get all 24. For the best time call the best-hours tool instead.",
+        object({ city: CITY, date: DATE, startHour: START, endHour: END }, ["city"]),
+        (desk, args) => desk.hourly(args.city, args.date, args.startHour, args.endHour),
       ),
       read(
         "find_best_hours",

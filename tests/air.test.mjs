@@ -231,5 +231,20 @@ test("every published line has a meaning in Roman Urdu and in Urdu", async () =>
   assert.deepEqual(LANGUAGE_IDS, ["english", "roman_urdu", "urdu"]);
   const check = DeskTools.reads(() => desk()).find((tool) => tool.name === "check_outdoor_plan");
   const result = await check.execute({ city: "lahore", date: "tomorrow", startHour: 9, endHour: 10, group: "everyone", replyIn: "roman_urdu" });
-  assert.match(result.meaning, /ziada waqfay/);
+  assert.match(result.meaning, /^Matlab: .*ziada waqfay/);
+});
+
+test("the hourly tool gives the average of the hours asked for, and all 24 without any", async () => {
+  const air = await desk();
+  const hourly = DeskTools.reads(() => air).find((tool) => tool.name === "get_hourly_air");
+  const all = await hourly.execute({ city: "lahore", date: "tomorrow" });
+  assert.equal(all.hours.length, 24);
+  assert.equal(all.theseHours, undefined);
+  const two = await hourly.execute({ city: "lahore", date: "tomorrow", startHour: 7, endHour: 9 });
+  assert.deepEqual(two.hours, all.hours.slice(7, 9));
+  assert.equal(two.theseHours.label, "7 am to 9 am");
+  assert.equal(two.theseHours.averagePm25, air.window("lahore", two.date, 7, 9).averagePm25);
+  assert.equal((await hourly.execute({ city: "lahore", date: "tomorrow", startHour: 9 })).hours.length, 1);
+  assert.equal((await hourly.execute({ city: "lahore", startHour: 9, endHour: 9 })).ok, false);
+  assert.equal((await hourly.execute({ city: "lahore", endHour: 9 })).ok, false);
 });
